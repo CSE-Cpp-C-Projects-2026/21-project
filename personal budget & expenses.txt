@@ -1,0 +1,117 @@
+                  PERSONAL BUDGET & EXPENSE ANALYSIS SYSTEM
+
+Problem Statement:
+    People often find it difficult to manage their daily income and expenses and the
+ monthly spending and budget calculation and savings.
+
+The solution expected:
+    * A menu-driven application
+    *A console-based c++ application 
+    *Income and Expense recording
+    *Monthly budget management
+    *Transaction category
+    *Savings goal tracking
+    *Financial summary generation
+
+Solution Ideas:
+     => To manage monthly income effectively by setting a spending limit based on salary,
+ensuring expenses stay below the allocated budget
+     => Saving a fixed or increasing amount everymonth and comparing monthly expenses and
+savings with the previous month to track financial progress.
+     => Identify spending on non-essential items and suggest areas where users can reduce 
+expenses,maintain a separate savings amount for unexpected expenses.
+     => Remind users about upcoming electicity bill,rent,subscriptions and other regular 
+payments.Record borrowed money,loans and repayment details.
+     => Maintain a list of pending payments and their due dates.Allow users to modify 
+their budget when their monthly income increases or decreases. 
+
+
+
+CLASS USING:
+
+Classes with Attributes and Functions:
+
+1) User class:
+        Attributes:
+           userId -> int 
+           Name -> string
+           Email -> string
+        Functions:
+           login() -> bool
+           manageAccount() -> void
+           viewReports() -> void
+     To maintain user details and manage user activities.
+2) Account class:
+          Attributes:
+              accountId -> int
+              accountName -> string 
+              balance -> double
+          Functions:
+             updateBalance() -> void
+             getBalance() -> double
+     To maintain account details and available balances
+3) Category class:
+            Attributes:
+               categoryId -> int 
+               categoryName -> string
+               type -> string
+            Functions:
+               getCategory() -> string
+               setCategory() -> void
+     To classify income and expenses
+4) Transaction class:
+             Attributes:
+                transactionId -> int
+                date -> string
+                type -> string
+                amount -> double
+                description -> string
+             Functions:
+                addTransaction() -> void
+                editTransaction() -> void
+                deleteTransaction() -> void
+     To record income and expenses.
+5) Budget class:
+          Attribution:
+             budgetId -> int
+             month -> string
+             category -> string
+             limitAmount -> double
+          Functions:
+             setBudget() -> void
+             checkLimit() -> bool
+     To maintain monthly spending.
+6) Savingsgoal class:
+          Attribution:
+             goalId -> int
+             targetAmount -> double
+             targetDate -> string
+             currentAmount -> double 
+          Functions:                
+             addContribution() -> void
+             getProgress() -> double
+     To track savings target 
+7) Reportgenerator class:
+          Attribution:
+             reportId -> int
+             reportType -> string
+             generatedDate -> string
+          Functions:                
+             generateReport() -> void
+             exportReport() -> void
+     To generate financial reports.
+
+
+
+
+
+Inheritance:
+    Inheritance for Transaction class. In Transaction class both income and expenses
+ transaction is there,
+            Transaction class [parent class] -> Two child class
+             => Income Transaction
+             =>Expenses Transaction
+          Using inheritance for code reusability,reduces code duplication and easy
+ to maintain.
+
+                 
