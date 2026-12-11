@@ -88,6 +88,10 @@ class Account {
         double getBalance()  {
             return balance;
         }
+        void setBalance(double newBalance)  {
+            if(newBalance>=0)
+                balance=newBalance;
+        }
         int getAccountId()  {
             return accountId;
         }
@@ -178,7 +182,7 @@ class Transaction {
             cancelled=false;
             paidAmount=0;
         }
-        bool isCancelled()  {
+        bool isCancelled() const  {
             return cancelled;
         }
         bool cancel()  {
@@ -260,6 +264,10 @@ class Transaction {
         int getAccountId() const  {
             return accountId;
         }
+        void setAccountId(int id)
+        {
+            accountId = id;
+        }
         bool isProcessed() const  {
             return processed;
         }
@@ -279,13 +287,13 @@ class Transaction {
             cancelled=cancel;
         }
         bool makePartialPayment(double payment)  {
-            if(!processed || payment<=0 || payment>amount-paidAmount)  {
+            if(!processed || payment<=0 || payment>(amount-paidAmount))  {
                 cout<<"Invalid partial payment!"<<endl;
                 return false;
             }
             paidAmount += payment;
             cout<<"Partial payment recorded!"<<endl;
-            cout<<"Outstanding amount: "<<getOutstandingAmount()<<endl;
+            cout<<"Remaining amount: "<<getOutstandingAmount()<<endl;
             return true;
         }
         string getType() const  {
@@ -350,27 +358,108 @@ void displayAllTransactions(const vector<Transaction> &transactions)  {
         cout<<"-----------------------------"<<endl;
     }
 }
-void filterTransactionsByCategory(const vector<Transaction> &transactions, string categoryName)  {
-    bool found=false;
-    for(const Transaction &t : transactions)  {
-        if(t.getCategory()==categoryName)  {
+void filterTransactions(const vector<Transaction> &transactions)  
+{
+    int choice;
+    string searchValue;
+    bool found = false;
+    cout << "\n1. Filter by Category";
+    cout << "\n2. FIlter by Date";
+    cout << "\n3. Filter by Status";
+    cout << "\nENter choice: ";
+    cin >> choice;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    if(choice < 1 || choice > 3)
+    {
+        cout << "Invalid filter choice!" << endl;
+        return;
+    }
+    cout << "Enter search value: ";
+    getline(cin, searchValue);
+    for(const Transaction &t : transactions)
+    {
+        if(t.isCancelled())
+        continue;
+        bool match = false;
+        if(choice == 1 && t.getCategory() == searchValue)
+        match = true;
+        else if(choice == 2 && t.getDate() == searchValue)
+        match = true;
+        else if(choice == 3)
+        {
+            if(searchValue == "Processed" && t.isProcessed())
+            match = true;
+            else if(searchValue == "Pending" && !t.isProcessed())
+            match = true;
+        }
+        if(match)
+        {
             t.displayTransaction();
             cout<<"-----------------------------"<<endl;
             found=true;
-        }
+        }    
     }
     if(!found)
-        cout<<"No transactions found for category: "<<categoryName<<endl;
+        cout<<"No matching transactions found!" << endl;
 }
-void sortTransactionsByAmount(vector<Transaction> &transactions)  {
+int dateSortKey(string date)
+{
+    if(date.length() != 10)
+    return 0;
+    int day = stoi(date.substr(0, 2));
+    int month = stoi(date.substr(3, 2));
+    int year = stoi(date.substr(6, 4));
+    return year * 10000 + month * 100 + day;
+}
+void sortTransactions(vector<Transaction> &transactions)  {
     if(transactions.empty())  {
         cout<<"No transactions available to sort!"<<endl;
         return;
     }
-    sort(transactions.begin(),transactions.end(),[](const Transaction &a, const Transaction &b) {
-        return a.getAmount()<b.getAmount(); 
-    });
-    cout<<"Transactions sorted by amount!"<<endl;
+    int choice;
+    cout<<"\n1. Sort by Amount";
+    cout<<"\n2. Sort by Date";
+    cout<<"\n3. Sort by Category";
+    cout<<"\n4. Sort by Type";
+    cout<<"\n5. Sort by Status";
+    cout<<"\nEnter choice";
+    if(!(cin>>choice))  {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout<<"Invalid sorting choice!"<<endl;
+        return;
+    }
+    if(choice == 1)
+        sort(transactions.begin(), transactions.end(),
+        [](const Transaction &a, const Transaction &b) {
+            return a.getAmount() < b.getAmount();
+        });
+    else if(choice == 2)
+        sort(transactions.begin(), transactions.end(),
+        [](const Transaction &a, const Transaction &b) {
+            return dateSortKey(a.getDate()) <
+            dateSortKey(b.getDate());
+        });
+    else if(choice == 3)
+        sort(transactions.begin(), transactions.end(),
+        [](const Transaction &a, const Transaction &b) {
+            return a.getCategory() < b.getCategory();
+        });
+    else if(choice == 4)
+        sort(transactions.begin(), transactions.end(),
+        [](const Transaction &a, const Transaction &b) {
+            return a.getType() < b.getType();
+        });
+    else if(choice == 5)
+        sort(transactions.begin(), transactions.end(),
+        [](const Transaction &a, const Transaction &b) {
+            return a.isProcessed() < b.isProcessed();
+        });
+    else  {
+        cout << "Invalid sorting choice!" << endl;
+        return;
+    }
+    cout<<"Transactions sorted successfully!"<<endl;
     displayAllTransactions(transactions);
 }
 void generateTransactionSummary(const vector<Transaction> &transactions)  {
@@ -393,7 +482,7 @@ void generateTransactionSummary(const vector<Transaction> &transactions)  {
         return;  }
     cout<<"\n===== TRANSACTION SUMMARY ====="<<endl;
     cout<<"Total Income: "<<totalIncome<<endl;
-    cout<<"TotalExpenses: "<<totalExpenses<<endl;
+    cout<<"Total Expenses: "<<totalExpenses<<endl;
     cout<<"Net Amount: "<<totalIncome-totalExpenses<<endl;
     cout<<"\nCategory-wise Summary:"<<endl;
     for(const auto &entry:categoryTotals)  {
@@ -405,8 +494,13 @@ void generateExceptionReport(const vector<Transaction> &transactions)  {
     cout<<"\n===== EXCEPTION REPORT ====="<<endl;
     for(const Transaction &t : transactions)  {
         if(!t.isProcessed() && !t.isCancelled())  {
-            cout<<"Pending Transaction ID: "<<t.getTransactionId()<<endl;
             found=true;
+             cout << "Transaction ID: "<< t.getTransactionId() << endl;
+            cout << "Account ID: "<< t.getAccountId() << endl;
+            cout << "Category: "<< t.getCategory() << endl;
+            cout << "Amount: "<< t.getAmount() << endl;
+            cout<<"Status: Pending\n";
+            cout<<"--------------------------\n";
         }
     }
     if(!found) 
@@ -542,6 +636,23 @@ class ReportGenerator {
             if (amount > 0)
                totalSavings += amount;
         }  
+        double getTotalIncome() const  {
+            return totalIncome;
+        }
+        double getTotalExpenses() const  {
+            return totalExpenses;
+        }
+        double getTotalSavings() const  {
+            return totalSavings;
+        }
+        void restoreTotals(double income, double expenses, double savings)
+        {
+            if(income >= 0 && expenses >= 0 && savings >= 0)  {
+                totalIncome = income;
+                totalExpenses = expenses;
+                totalSavings = savings;
+            }
+        }
         void generateReport(double balance)  {
             cout << "\n===== Financial Report =====" << endl;
             cout << "Total Income: " << totalIncome << endl;
@@ -604,12 +715,13 @@ bool addNewTransaction(vector<Transaction> &transactions,queue<int> &transaction
     cout<<"Enter description: ";
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
     getline(cin, description);
-    if(categoryName!=category.getCategoryName() || type!=category.getCategoryType())  {
-        cout<<"Category and type mismatch!"<<endl;
+    Category cat(1, categoryName, type);
+    if(!cat.isValid()) {
+        cout<<"Invalid category or type!"<<endl;
         return false;
     }
-    Category cat(1, category.getCategoryName(), category.getCategoryType());
     Transaction t(id, date, type, categoryName, amount, description);
+    t.setAccountId(accountId);
     if(!t.isValid() || !cat.isValid())  {
         cout<<"Invalid transaction or category details!"<<endl;
         return false;
@@ -648,6 +760,7 @@ void processTransactionQueue(queue<int> &transactionQueue, vector<Transaction> &
             selectedAccount= &account1;
         else if(t->getAccountId()==account2.getAccountId())
             selectedAccount= &account2;
+        bool success = false;
         if(selectedAccount!=nullptr && t->process(*selectedAccount, cat)) {
             if(t->getType()=="Income")
                 report.addIncome(t->getAmount());
@@ -672,12 +785,22 @@ class FileManager {
         FileManager()  {
             filename = "finance_data.txt";
         }
-        void saveBinaryData(const vector<Transaction> &transactions)  {
+        void saveBinaryData(const vector<Transaction> &transactions, Account& account1, Account& account2, ReportGenerator& report)  {
             ofstream outFile("transactions.dat",ios::binary);
             if(!outFile)  {
                 cout<<"Unable to open binary file!"<<endl;
                 return;
             }
+            double balance1 = account1.getBalance();
+            double balance2 = account2.getBalance();
+            double income = report.getTotalIncome();
+            double expenses = report.getTotalExpenses();
+            double savings = report.getTotalSavings();
+            outFile.write(reinterpret_cast<char*>(&balance1), sizeof(balance1));
+            outFile.write(reinterpret_cast<char*>(&balance2), sizeof(balance2));
+            outFile.write(reinterpret_cast<char*>(&income), sizeof(income));
+            outFile.write(reinterpret_cast<char*>(&expenses), sizeof(expenses));
+            outFile.write(reinterpret_cast<char*>(&savings), sizeof(savings));
             int count=static_cast<int>(transactions.size());
             outFile.write(reinterpret_cast<const char*>(&count), sizeof(count));
             for(const Transaction &t : transactions)  {
@@ -687,10 +810,6 @@ class FileManager {
                 double paidAmount=t.getPaidAmount();
                 bool processed=t.isProcessed();
                 bool cancelled=t.isCancelled();
-                string date=t.getDate();
-                string type=t.getType();
-                string category=t.getCategory();
-                string description=t.getDescription();
                 outFile.write(reinterpret_cast<const char*>(&id),sizeof(id));
                 outFile.write(reinterpret_cast<const char*>(&accountId), sizeof(accountId));
                 outFile.write(reinterpret_cast<const char*>(&amount),sizeof(amount));
@@ -702,10 +821,10 @@ class FileManager {
                     outFile.write(reinterpret_cast<const char*>(&length),sizeof(length));
                     outFile.write(value.data(),length);
                 };
-                writeString(date);
-                writeString(type);
-                writeString(category);
-                writeString(description);
+                writeString(t.getDate());
+                writeString(t.getType());
+                writeString(t.getCategory());
+                writeString(t.getDescription());
             }
             outFile.close();
             if(outFile) 
@@ -713,15 +832,22 @@ class FileManager {
             else 
                 cout<<"Error while saving binary data!"<<endl;
         }
-        void loadBinaryData(vector<Transaction> &transactions)  {
+        void loadBinaryData(vector<Transaction> &transactions, queue<int>& transactionQueue, Account& account1, Account& account2, ReportGenerator& report)  {
             ifstream inFile("transactions.dat",ios::binary);
             if(!inFile)  {
                 cout<<"No binary data found!"<<endl;
                 return;
             }
+            double balance1, balance2;
+            double income, expenses, savings;
+            inFile.read(reinterpret_cast<char*>(&balance1), sizeof(balance1));
+            inFile.read(reinterpret_cast<char*>(&balance2), sizeof(balance2));
+            inFile.read(reinterpret_cast<char*>(&income), sizeof(income));
+            inFile.read(reinterpret_cast<char*>(&expenses), sizeof(expenses));
+            inFile.read(reinterpret_cast<char*>(&savings), sizeof(savings));
             int count;
             inFile.read(reinterpret_cast<char*>(&count),sizeof(count));
-            if(!inFile || count<0 || count>100000)  {
+            if(!inFile ||  balance1 <0 || balance2<0 || income<0 || expenses<0 || savings<0 || count<0 || count>100000)  {
                 cout<<"Invalid binary file!"<<endl;
                 return;
             }
@@ -756,7 +882,7 @@ class FileManager {
                     return;
                 }
                 Transaction t(id, date, type, category, amount, description);
-                if(!t.isValid() || paidAmount<0 || paidAmount>amount || accountId<0 || (processed && accountId == 0))  {
+                if(!t.isValid() || paidAmount<0 || paidAmount>amount || accountId<0 || (processed && accountId == 0)||(accountId != 0 && accountId != account1.getAccountId() && accountId != account2.getAccountId()))  {
                     cout<<"Invalid transaction in binary file!"<<endl;
                     return;
                 }
@@ -764,7 +890,18 @@ class FileManager {
                 loadedTransactions.push_back(t);
             }
             transactions=loadedTransactions;
-            cout<<"Binary transactions loaded successfully!"<<endl;
+            while(!transactionQueue.empty())  {
+                transactionQueue.pop();
+            }
+            for(const Transaction& t:transactions)  {
+                if(!t.isProcessed() && !t.isCancelled())  {
+                    transactionQueue.push(t.getTransactionId());
+                }
+            }
+            account1.setBalance(balance1);
+            account2.setBalance(balance2);
+            report.restoreTotals(income, expenses, savings);
+            cout<<"Complete financial data restored successfully!"<<endl;
             displayAllTransactions(transactions);
         }
         void saveData(string data)  {
@@ -791,13 +928,15 @@ class FileManager {
                 cout << "No saved data found!" << endl;
         }
         void clearData()  {
-            ofstream file(filename, ios::trunc);
-            if (file.is_open())  {
-                file.close();
-                cout << "All saved data cleared!" << endl;
+            ofstream textFile("finance_data.txt", ios::trunc);
+            ofstream binaryFile("transactions.dat", ios::binary | ios::trunc);
+            if (!textFile || !binaryFile)  {
+                cout << "Error clearing saved data!" << endl;
+                return;
             }
-            else 
-                cout << "Unable to clear file!" << endl;
+            textFile.close();
+            binaryFile.close();
+            cout << "All saved files cleared successfully!" << endl;
         }
 };
 int main() {
@@ -886,14 +1025,17 @@ int main() {
         cout << "11. Search Transaction by ID"<<"\n12. Transfer Money Between Accounts"<<endl;
         cout << "13. Delete Transaction"<<"\n14. Register New Transaction"<<endl;
         cout << "15. Update Transaction"<<"\n16. Process Transaction Queue"<<endl;
-        cout << "17. Filter Transactions by Category"<<"\n18. Sort Transactionsn by Amount"<<endl;
+        cout << "17. Filter Transactions by Category"<<"\n18. Sort Transactions"<<endl;
         cout << "19. Transaction Summary Report"<<"\n20. Exception Report"<<endl;
-        cout << "21. Save Transactions in Binary File"<<"\n22. Load Transactions from Binary File"<<endl;
+        cout << "21. Save Complete Financial Data"<<"\n22. Load Complete Financial Data"<<endl;
+        cout << "23. Make Partial Payment"<<endl;
         cout << "\nEnter your choice: ";
-        if (!(cin >> choice))  {
+        if (!(cin >> choice)) 
+        {
             cin.clear(); 
-            cin.ignore(numeric_limits<streamsize>::max(), '\n'); 
-            choice = 0;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Invalid input! Please enter a number." << endl; 
+            continue;
         }
         switch (choice) {
             case 1:
@@ -1073,14 +1215,11 @@ int main() {
                 break;
             case 17:
             {
-                string categoryName;
-                cout << "Enter category to filter: ";
-                cin >> categoryName;
-                filterTransactionsByCategory(transactions, categoryName);
+                filterTransactions(transactions);
                 break;
             }
             case 18:
-                sortTransactionsByAmount(transactions);
+                sortTransactions(transactions);
                 break;
             case 19:
                 generateTransactionSummary(transactions);
@@ -1089,13 +1228,38 @@ int main() {
                 generateExceptionReport(transactions);
                 break;
             case 21:
-                file.saveBinaryData(transactions);
+                file.saveBinaryData(transactions, a1, a2, report);
                 break;
             case 22:
-                file.loadBinaryData(transactions);
+                file.loadBinaryData(transactions, transactionQueue, a1, a2, report);
                 break;
+            case 23: 
+            {
+                int transactionId;
+                double payment;
+                cout<<"Enter Transaction ID: ";
+                cin>>transactionId;
+                Transaction* t = findTransactionById(transactions, transactionId);
+                if (t == nullptr)
+                {
+                    cout << "Transaction not found.\n";
+                    break;
+                }
+                cout<<"Enter payment amount: ";
+                cin>>payment;
+                if (cin.fail())
+                {
+                    cin.clear();
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    cout << "Invalid payment amount.\n";
+                    break;
+                }
+                t->makePartialPayment(payment);
+                break;
+            }
             default:
-                cout << "Invalid choice! Please try again." << endl;
+                cout << "Invalid menu choice! Please try again." << endl;
+                break;
         }
     } while (choice != 9);
     return 0;
